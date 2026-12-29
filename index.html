@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>이달의 남는 돈</title>
+<meta name="claude:search" content="월급에서 고정지출, 카드값, 생활비를 빼고 한 달에 모을 수 있는 금액을 계산하는 가계부. 항목을 추가하고 금액을 넣으면 남는 돈과 목표 달성 시점이 바로 바뀐다. 월별로 저장되는 예산 계산기.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00463c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#06332c" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="남는 돈">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#0d1a17);--ink:light-dark(#10231f,#e9f2ee);--sub:light-dark(#53665f,#a0b5ad);
+  --line:light-dark(#d5dfda,#2a3d37);--field:light-dark(#f1f5f2,#172823);--act:light-dark(#00463c,#d4f45c);
+  --panel:light-dark(#00463c,#06332c);--on:#fff;--onsub:#b9d6cc;--spend:#8fbfac;--base:#e6f5c8;--left:#d4f45c;--bad:#ff8c7f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+button,input{font:inherit;color:inherit}
+button,input,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{cursor:pointer;background:none;border:0;min-height:44px}
+:focus-visible{outline:3px solid light-dark(#2b8a72,#d4f45c);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-height:100%}
+.sum{background:var(--panel);color:var(--on);padding:28px max(4vw,20px) 36px}
+.stick{position:sticky;top:28px;max-width:560px;margin-left:auto;display:grid;gap:30px}
+.sum :focus-visible{outline-color:var(--left)}
+
+.install{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#ffffff1a;border-radius:12px;padding:10px 16px;font-size:15px}
+.install button{flex:none;background:var(--left);color:#10231f;font-weight:700;border-radius:10px;padding:0 16px}
+.month{display:flex;align-items:center;gap:4px;margin-left:-12px}
+.month h1{font-size:18px;font-weight:600}
+.month button{width:44px;font-size:24px;line-height:1;border-radius:10px}
+.month button:hover{background:#ffffff1f}
+.hero p{font-size:17px;color:var(--onsub)}
+.hero output{display:block;font-size:clamp(40px,5.6vw,68px);font-weight:750;line-height:1.12;letter-spacing:-.03em;color:var(--left);white-space:nowrap}
+.hero .rate{color:var(--on);margin-top:10px}
+.minus output{color:var(--bad)}
+
+.fall{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+.fall div{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.fall small{font-size:14px;color:var(--onsub);margin-left:6px}
+.fall i{display:block;height:18px;margin-top:4px;background:#ffffff14;border-radius:4px;position:relative;overflow:hidden}
+.fall b{position:absolute;inset-block:0;border-radius:4px;background:var(--spend);transition:left .25s,width .25s}
+.fall .in b{background:var(--base)}
+.fall .out{font-weight:700}.fall .out b{background:var(--left)}
+.minus .fall .out b{background:var(--bad)}
+
+.goal{border-top:1px solid #ffffff33;padding-top:22px;display:grid;gap:14px}
+.goal h2{font-size:18px}
+.goal .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.goal label{font-size:14px;color:var(--onsub);display:grid;gap:4px}
+.goal .amt{background:#ffffff1a;color:var(--on)}
+
+.form{padding:28px max(4vw,20px) 60px}
+.form>div{max-width:640px}
+.note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;background:light-dark(#e6f5c8,#23391f);border-radius:12px;padding:8px 16px;margin-bottom:24px;font-size:15px}
+.note button{font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:0}
+[hidden]{display:none!important}
+.grp{margin-bottom:34px}
+.grp header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.grp h2{font-size:21px;line-height:1.3}
+.grp header span{font-weight:700;font-size:18px;white-space:nowrap}
+.grp>p{font-size:14px;color:var(--sub);margin:8px 0 4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px) 44px;gap:8px;align-items:center;padding:5px 0}
+.row .name{height:46px;border:0;border-bottom:1px solid var(--line);background:none;border-radius:0;padding:0 2px;width:100%}
+.amt{display:flex;align-items:center;height:46px;background:var(--field);border-radius:10px;padding:0 12px}
+.amt:focus-within{outline:3px solid light-dark(#2b8a72,#d4f45c)}
+.amt input{flex:1;width:100%;border:0;background:none;outline:0;text-align:right;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.amt span{margin-left:4px;font-size:15px;opacity:.75}
+input::placeholder{color:inherit;opacity:.5}
+.del{width:44px;font-size:22px;color:var(--sub);border-radius:10px}
+.del:hover{background:var(--field);color:var(--ink)}
+.add{color:var(--act);font-weight:700;padding:0 2px}
+.foot{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px;font-size:14px;color:var(--sub)}
+.foot button{text-decoration:underline;text-underline-offset:3px;padding:0}
+
+.mini,.toast{position:fixed;left:0;right:0;z-index:2}
+/* 키보드에 가리지 않도록 결과 줄은 화면 위쪽에 고정 */
+.mini{top:0;display:none;justify-content:space-between;align-items:center;background:var(--panel);color:var(--on);padding:calc(8px + env(safe-area-inset-top,0px)) 20px 8px}
+.mini b{font-size:22px;color:var(--left)}.mini.minus b{color:var(--bad)}
+.toast{bottom:calc(20px + env(safe-area-inset-bottom,0px));margin:auto;width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:16px;background:light-dark(#10231f,#e9f2ee);color:light-dark(#fff,#10231f);border-radius:12px;padding:4px 18px;font-size:15px}
+.toast button{font-weight:700;text-decoration:underline}
+
+@media(max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  html{scroll-padding-top:calc(72px + env(safe-area-inset-top,0px))}
+  .sum{padding:calc(10px + env(safe-area-inset-top,0px)) 20px 24px}.form{padding:24px 20px calc(90px + env(safe-area-inset-bottom,0px))}
+  .stick{position:static;margin:0 auto;max-width:640px;gap:18px}
+  .fall{gap:9px}.fall i{height:12px;margin-top:2px}.goal{padding-top:18px}
+  .form>div{margin:0 auto}
+  .hero output{font-size:clamp(38px,12vw,64px)}
+  .mini.on{display:flex}
+}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr) minmax(0,150px) 40px;gap:6px}.del{width:40px}}
+@media(prefers-reduced-motion:reduce){.fall b{transition:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="sum" id="sum" aria-label="계산 결과">
+    <div class="stick">
+      <div class="install" id="install" hidden><span id="installText"></span><button id="installBtn" hidden>추가하기</button></div>
+      <nav class="month" aria-label="월 선택">
+        <button id="prev" aria-label="이전 달">‹</button><h1 id="title"></h1><button id="next" aria-label="다음 달">›</button>
+      </nav>
+      <div class="hero" id="hero">
+        <p id="lead"></p>
+        <output class="num" id="left"></output>
+        <p class="rate" id="rate"></p>
+      </div>
+      <ol class="fall" id="fall"></ol>
+      <div class="goal">
+        <h2 id="when"></h2>
+        <div class="two">
+          <label for="target">목표 금액<span class="amt"><input id="target" inputmode="numeric" autocomplete="off" placeholder="0"><span>원</span></span></label>
+          <label for="saved">지금까지 모은 돈<span class="amt"><input id="saved" inputmode="numeric" autocomplete="off" placeholder="0"><span>원</span></span></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="form" aria-label="수입과 지출 입력">
+    <div>
+      <div class="note" id="note" hidden><span>지금은 예시 금액이 들어 있어요.</span><button id="start">비우고 내 금액 넣기</button></div>
+      <div class="note" id="copied" hidden><span>지난 기록에서 수입과 고정지출을 가져왔어요. 카드값과 생활비만 채우면 돼요.</span></div>
+      <div id="groups"></div>
+      <div class="foot"><span id="store">금액은 이 기기에만 자동 저장돼요.</span><button id="clear">이번 달 금액 모두 비우기</button></div>
+    </div>
+  </section>
+</main>
+<div class="mini" id="mini"><span id="miniLabel"></span><b class="num" id="miniLeft"></b></div>
+<div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="undo">되돌리기</button></div>
+
+<script>
+{
+const KEY='gagyebu-v1', $=id=>document.getElementById(id);
+const GROUPS=[
+  {id:'income',name:'수입',hint:'세금을 떼고 통장에 들어온 금액을 넣으세요.',add:'수입 추가'},
+  {id:'fixed',name:'고정지출',hint:'매달 비슷하게 나가는 돈이에요. 적금은 모으는 돈이니 빼 주세요.',add:'고정지출 추가'},
+  {id:'card',name:'카드값',hint:'이번 달 결제 금액이에요. 통신비나 구독료를 카드로 낸다면 한쪽에만 넣으세요.',add:'카드 추가'},
+  {id:'living',name:'생활비',hint:'현금이나 계좌이체로 쓴 돈만 넣으세요.',add:'생활비 추가'}
+];
+const row=(name,amount=0)=>({name,amount});
+const sample=()=>({sample:true,goal:{target:10000000,saved:2000000},months:{[thisMonth()]:{
+  income:[row('월급',2800000),row('부수입')],
+  fixed:[row('월세',500000),row('관리비·공과금',120000),row('통신비',55000),row('보험료',130000),row('구독료',25000)],
+  card:[row('주로 쓰는 카드',620000),row('교통카드',75000)],
+  living:[row('식비',150000),row('경조사비',100000),row('용돈',100000)]}}});
+
+function thisMonth(){const d=new Date();return key(d.getFullYear(),d.getMonth())}
+function key(y,m){return y+'-'+String(m+1).padStart(2,'0')}
+function shift(k,n){const [y,m]=k.split('-').map(Number),d=new Date(y,m-1+n,1);return key(d.getFullYear(),d.getMonth())}
+const label=k=>{const [y,m]=k.split('-').map(Number);return `${y}년 ${m}월`};
+const won=n=>(n<0?'-':'')+Math.abs(n).toLocaleString('ko-KR')+'원';
+const digits=s=>Number(s.replace(/\D/g,'').slice(0,11))||0;
+const total=list=>list.reduce((s,r)=>s+r.amount,0);
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+let state,cur=thisMonth(),month,copied=false,before=null,timer;
+try{state=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!state||!state.months||!state.goal)state=sample();
+
+function save(){
+  state.months[cur]=month;
+  try{localStorage.setItem(KEY,JSON.stringify(state))}
+  catch{$('store').textContent='이 브라우저에서는 저장할 수 없어요. 창을 닫으면 입력한 내용이 사라져요.'}
+}
+// 기록이 없는 달은 가장 가까운 기록에서 수입·고정지출을 가져오고, 나머지는 항목 이름만 남긴다.
+function open(k){
+  cur=k;copied=false;month=state.months[k];
+  if(!month){
+    const keys=Object.keys(state.months).sort(),src=state.months[keys.filter(x=>x<k).pop()||keys[0]];
+    month=src?clone(src):{income:[row('월급')],fixed:[],card:[],living:[]};
+    for(const g of ['card','living'])month[g].forEach(r=>r.amount=0);
+    copied=!!src;
+  }
+  render();
+}
+function money(input,get,set){
+  input.value=get()?get().toLocaleString('ko-KR'):'';
+  input.oninput=()=>{
+    const tail=input.value.slice(input.selectionStart).replace(/\D/g,'').length,n=digits(input.value);
+    set(n);input.value=n?n.toLocaleString('ko-KR'):'';
+    let p=input.value.length,left=tail;
+    while(left>0&&p>0)if(/\d/.test(input.value[--p]))left--;
+    input.setSelectionRange(p,p);save();calc();
+  };
+}
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+
+function render(){
+  $('title').textContent=label(cur);
+  $('note').hidden=!state.sample;$('copied').hidden=!copied||state.sample;
+  $('groups').replaceChildren(...GROUPS.map(g=>{
+    const list=month[g.id],rows=list.map((r,i)=>{
+      const name=el('input',{className:'name',id:`${g.id}-name-${i}`,value:r.name,placeholder:'항목 이름',maxLength:30,autocomplete:'off'});
+      name.setAttribute('aria-label',`${g.name} 항목 이름`);
+      const amt=el('input',{id:`${g.id}-amt-${i}`,inputMode:'numeric',placeholder:'0',autocomplete:'off',enterKeyHint:'next'});
+      const del=el('button',{className:'del',textContent:'×'});
+      const relabel=()=>{amt.setAttribute('aria-label',`${r.name||g.name} 금액`);del.setAttribute('aria-label',`${r.name||'항목'} 삭제`)};
+      relabel();
+      name.oninput=()=>{r.name=name.value;relabel();save()};
+      money(amt,()=>r.amount,n=>r.amount=n);
+      del.onclick=()=>{remember(`${r.name||'항목'} 삭제됨`);list.splice(i,1);save();render()};
+      return el('div',{className:'row'},name,el('span',{className:'amt'},amt,el('span',{textContent:'원'})),del);
+    });
+    const add=el('button',{className:'add',id:`${g.id}-add`,textContent:'+ '+g.add});
+    add.onclick=()=>{list.push(row(''));save();render();$(`${g.id}-name-${list.length-1}`).focus()};
+    return el('section',{className:'grp'},
+      el('header',{},el('h2',{textContent:g.name}),el('span',{className:'num',id:g.id+'-sum'})),
+      el('p',{textContent:g.hint}),...rows,add);
+  }));
+  money($('target'),()=>state.goal.target,n=>state.goal.target=n);
+  money($('saved'),()=>state.goal.saved,n=>state.goal.saved=n);
+  calc();
+}
+
+function calc(){
+  const sums=Object.fromEntries(GROUPS.map(g=>[g.id,total(month[g.id])]));
+  for(const g of GROUPS)$(g.id+'-sum').textContent=won(sums[g.id]);
+  const inc=sums.income,left=inc-sums.fixed-sums.card-sums.living,m=Number(cur.slice(5)),minus=left<0;
+  $('sum').classList.toggle('minus',minus);$('mini').classList.toggle('minus',minus);
+  $('lead').textContent=minus?`${m}월은 이만큼 부족해요`:`${m}월에 모을 수 있는 돈`;
+  $('left').textContent=$('miniLeft').textContent=won(Math.abs(left));
+  $('miniLabel').textContent=minus?'부족한 돈':'모을 수 있는 돈';
+  $('rate').textContent=!inc?'수입을 넣으면 계산이 시작돼요.':minus?'지출이 수입보다 많아요.'
+    :`수입의 ${Math.round(left/inc*100)}%예요. 이대로 1년이면 ${won(left*12)}이 모여요.`;
+
+  // 수입에서 지출이 차례로 깎이는 막대
+  const lo=Math.min(0,left),range=inc-lo;let at=inc;
+  const bars=[['수입',0,inc,inc,'in']];
+  for(const g of GROUPS.slice(1)){bars.push([g.name,at-sums[g.id],at,-sums[g.id],'']);at-=sums[g.id]}
+  bars.push([minus?'부족한 돈':'남는 돈',Math.min(0,left),Math.max(0,left),left,'out']);
+  if(!$('fall').children.length)$('fall').append(...bars.map(b=>el('li',{className:b[4]},
+    el('div',{},el('span',{},el('span',{}),el('small',{})),el('span',{className:'num'})),el('i',{},el('b',{})))));
+  bars.forEach(([name,a,b,v],i)=>{
+    const li=$('fall').children[i],bar=li.querySelector('b');
+    li.querySelector('span span').textContent=name;
+    li.querySelector('small').textContent=inc&&i?Math.round(Math.abs(v)/inc*100)+'%':'';
+    li.querySelector('.num').textContent=won(v);
+    bar.style.left=range?(a-lo)/range*100+'%':0;bar.style.width=range?(b-a)/range*100+'%':0;
+  });
+
+  const need=state.goal.target-state.goal.saved,n=Math.ceil(need/left);
+  $('when').textContent=!state.goal.target?'목표 금액을 넣으면 언제 모이는지 알려드려요'
+    :need<=0?'목표 금액을 이미 모았어요'
+    :left<=0?'남는 돈이 생기면 달성 시점을 계산할 수 있어요'
+    :n>1200?'지금 속도로는 100년이 넘게 걸려요'
+    :`${label(shift(cur,n-1))}에 목표를 달성해요 (${n}개월)`;
+}
+
+function remember(text){
+  before={cur,state:clone({...state,months:{...state.months,[cur]:month}})};
+  $('toastText').textContent=text;$('toast').hidden=false;
+  clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,7000);
+}
+function empty(){for(const g of GROUPS)month[g.id].forEach(r=>r.amount=0)}
+$('undo').onclick=()=>{state=before.state;$('toast').hidden=true;open(before.cur);save()};
+$('clear').onclick=()=>{remember('금액을 모두 비웠어요');empty();save();render()};
+$('start').onclick=()=>{
+  remember('예시 금액을 비웠어요');empty();
+  state.months={};state.goal={target:0,saved:0};state.sample=false;save();render();$('income-amt-0')?.focus();
+};
+$('prev').onclick=()=>open(shift(cur,-1));
+$('next').onclick=()=>open(shift(cur,1));
+$('groups').onkeydown=e=>{
+  if(e.key!=='Enter'||e.target.tagName!=='INPUT'||e.isComposing)return;
+  const all=[...$('groups').querySelectorAll('.amt input')],i=all.indexOf(e.target);
+  const to=i<0?e.target.closest('.row').querySelector('.amt input'):all[i+1];
+  to?.focus();to?.select();
+};
+const seen=new IntersectionObserver(([x])=>$('mini').classList.toggle('on',!x.isIntersecting));
+seen.observe($('hero'));
+open(cur);
+
+// 앱을 켜 둔 채 달이 바뀌면 새 달로 이동
+let today=thisMonth();
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&thisMonth()!==today){today=thisMonth();open(today)}
+});
+
+// 홈 화면 설치와 오프라인 실행 (https 주소로 열었을 때만)
+const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(location.protocol.startsWith('http')){
+  navigator.serviceWorker?.register('sw.js').catch(()=>{});
+  if(installed)navigator.storage?.persist?.().catch(()=>{});
+  else if(ios||/Android/.test(navigator.userAgent)){
+    $('installText').textContent=ios?'먼저 Safari 공유 버튼에서 ‘홈 화면에 추가’를 누른 뒤, 홈 화면의 앱에서 입력하세요.'
+      :'브라우저 메뉴에서 ‘홈 화면에 추가’를 누르면 앱처럼 쓸 수 있어요.';
+    $('install').hidden=false;
+  }
+}
+let prompt;
+addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();prompt=e;
+  $('installText').textContent='홈 화면에 추가하면 앱처럼 쓸 수 있어요.';
+  $('install').hidden=$('installBtn').hidden=false;
+});
+$('installBtn').onclick=async()=>{$('installBtn').hidden=true;await prompt?.prompt();prompt=null};
+addEventListener('appinstalled',()=>$('install').hidden=true);
+}
+</script>
+</body>
+</html>
